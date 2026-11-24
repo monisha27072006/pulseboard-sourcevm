@@ -30,10 +30,10 @@ function qualityFor(score) {
 
 function displayNameFor(evaluator) {
   return {
-    GPT: 'OpenAI GPT',
-    Claude: 'Anthropic Claude',
     Gemini: 'Google Gemini',
-    Llama: 'Meta Llama',
+    Groq: 'Groq GPT-OSS',
+    Qwen: 'Qwen via Groq',
+    OpenRouter: 'OpenRouter free model',
   }[evaluator] || evaluator;
 }
 
@@ -370,7 +370,7 @@ async function generateRunSummary(run) {
     return;
   }
 
-  const summaryProvider = PROVIDERS.find((provider) => provider.name === 'GPT');
+  const summaryProvider = PROVIDERS.find((provider) => provider.name === 'Gemini');
   const requestId = randomUUID();
   run.summaryStatus = 'generating';
   run.summarySource = '';
@@ -767,7 +767,7 @@ router.get('/', async (req, res) => {
     }
     const evaluator = typeof req.query.model === 'string' ? req.query.model : '';
     if (evaluator && !PROVIDERS.some((provider) => provider.name === evaluator)) {
-      return res.status(400).json({ error: 'model must be GPT, Claude, Gemini, or Llama' });
+      return res.status(400).json({ error: 'model must be Gemini, Groq, Qwen, or OpenRouter' });
     }
     const scoreFilter = typeof req.query.score === 'string' ? req.query.score : '';
     const scoreRanges = {
@@ -812,14 +812,14 @@ router.get('/providers', (req, res) => {
       displayName,
       model,
       openRouterModel,
-      directConfigured: name !== 'Llama' && Boolean(process.env[key]),
-      fallbackConfigured: Boolean(process.env.OPENROUTER_API_KEY),
-      configured: Boolean(process.env[key] || process.env.OPENROUTER_API_KEY),
-      route: name === 'Llama'
-        ? 'OpenRouter'
-        : process.env[key]
-          ? process.env.OPENROUTER_API_KEY ? 'Direct API · OpenRouter fallback' : 'Direct API'
-          : process.env.OPENROUTER_API_KEY ? 'OpenRouter' : 'Key not configured',
+      directConfigured: name !== 'OpenRouter' && Boolean(process.env[key]),
+      fallbackConfigured: false,
+      configured: Boolean(process.env[key]),
+      route: !process.env[key]
+        ? 'Key not configured'
+        : name === 'OpenRouter'
+          ? 'OpenRouter free model'
+          : `${displayName} direct API`,
     })),
   });
 });
@@ -894,7 +894,7 @@ router.post('/generate', generationLimiter, async (req, res) => {
 router.post('/:id/retry/:evaluator', generationLimiter, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid evaluation ID' });
   const evaluator = PROVIDERS.find((provider) => provider.name.toLowerCase() === req.params.evaluator.toLowerCase());
-  if (!evaluator) return res.status(400).json({ error: 'evaluator must be GPT, Claude, Gemini, or Llama' });
+  if (!evaluator) return res.status(400).json({ error: 'evaluator must be Gemini, Groq, Qwen, or OpenRouter' });
   try {
     const query = { _id: req.params.id };
     if (req.user.role !== 'admin') query.userId = req.user.id;
@@ -936,7 +936,7 @@ router.post('/:id/improve', generationLimiter, async (req, res) => {
     ? PROVIDERS.find((provider) => provider.name.toLowerCase() === evaluator.toLowerCase())
     : null;
   if (!feedbackEvaluator) {
-    return res.status(400).json({ error: 'evaluator must be GPT, Claude, Gemini, or Llama' });
+    return res.status(400).json({ error: 'evaluator must be Gemini, Groq, Qwen, or OpenRouter' });
   }
   const feedback = body.feedback;
   const allowedFeedbackKeys = ['instructions', 'focus', 'preserve', 'suggestions'];

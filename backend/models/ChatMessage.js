@@ -12,7 +12,7 @@ const attachmentSchema = new mongoose.Schema({
 }, { _id: false });
 
 const responseSchema = new mongoose.Schema({
-  provider: { type: String, enum: ['GPT', 'Claude', 'Gemini', 'Llama'], required: true },
+  provider: { type: String, enum: ['GPT', 'Claude', 'Gemini', 'Llama', 'Groq', 'Mistral', 'Cerebras', 'OpenRouter', 'Gemma', 'Qwen'], required: true },
   model: { type: String, required: true },
   route: String,
   status: { type: String, enum: ['pending', 'running', 'completed', 'failed'], default: 'pending' },
@@ -22,8 +22,14 @@ const responseSchema = new mongoose.Schema({
   callId: { type: mongoose.Schema.Types.ObjectId, ref: 'Call' },
   trackingError: { type: String, maxlength: 300 },
   startedAt: Date,
+  responseReceivedAt: Date,
+  processingStartedAt: Date,
+  firstTokenAt: Date,
+  streaming: Boolean,
+  errorAt: Date,
   completedAt: Date,
   latencyMs: Number,
+  processingDurationMs: Number,
   inputTokens: Number,
   outputTokens: Number,
   costUsd: Number,
@@ -36,6 +42,8 @@ const chatMessageSchema = new mongoose.Schema({
   text: { type: String, required: true, maxlength: 12000 },
   attachments: { type: [attachmentSchema], default: [] },
   status: { type: String, enum: ['pending', 'running', 'completed', 'partially_completed', 'failed'], default: 'pending' },
+  completedAt: Date,
+  recommendation: { type: mongoose.Schema.Types.Mixed, default: null },
   responses: { type: [responseSchema], default: [] },
 }, { timestamps: true });
 

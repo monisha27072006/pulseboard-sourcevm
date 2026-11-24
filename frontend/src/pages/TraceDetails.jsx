@@ -66,7 +66,11 @@ function TraceDetails({ sessionMode = false }) {
   return (
     <div className="trace-detail-page">
       <Link className="trace-back-link" to="/evaluation"><ArrowLeft size={15} /> Back to Multi-AI Chat</Link>
-      <header><span className="evaluation-overline">{sessionMode ? 'SESSION REPLAY' : 'CALL TRACE'}</span><h1>{sessionMode ? `Session ${sessionId}` : 'LLM request trace'}</h1><p>{sessionMode ? 'Calls recorded in this session, in chronological order.' : 'Original request context used by the evaluators.'}</p></header>
+      <header>
+        <span className="evaluation-overline">{sessionMode ? 'SESSION REPLAY' : 'CALL TRACE'}</span>
+        <h1>{sessionMode ? `Session ${sessionId}` : 'LLM request trace'}</h1>
+        <p>{sessionMode ? 'Calls recorded in this session, in chronological order.' : 'Original request context used by the evaluators.'}</p>
+      </header>
       {loading && <div className="evaluation-loading"><LoaderCircle size={18} /> Loading trace…</div>}
       {error && <div className="evaluation-error-banner"><AlertCircle size={16} />{error}</div>}
       {!loading && !error && records.map((call) => <CallDetails key={String(call._id)} call={call} />)}

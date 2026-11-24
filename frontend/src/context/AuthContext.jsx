@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import api from '../api/client';
 
 const AuthContext = createContext(null);
@@ -8,6 +8,14 @@ export function AuthProvider({ children }) {
     const raw = localStorage.getItem('pb_user');
     return raw ? JSON.parse(raw) : null;
   });
+
+  useEffect(() => {
+    function handleSessionExpired() {
+      setUser(null);
+    }
+    window.addEventListener('pulseboard:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('pulseboard:session-expired', handleSessionExpired);
+  }, []);
 
   function acceptSession(data) {
     localStorage.setItem('pb_token', data.token);

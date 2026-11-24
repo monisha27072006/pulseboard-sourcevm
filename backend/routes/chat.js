@@ -4,13 +4,21 @@ const { randomUUID } = require('crypto');
 const OpenAI = require('openai');
 const ChatConversation = require('../models/ChatConversation');
 const ChatMessage = require('../models/ChatMessage');
+const KnowledgeGraph = require('../models/KnowledgeGraph');
 const Call = require('../models/Call');
 const { requireAuth } = require('../middleware/auth');
 const { recordCallInSession } = require('../services/sessionTracking');
-const { PROVIDERS, generateChatResponse, cleanText } = require('../services/evaluators');
+const { cleanText } = require('../services/evaluators');
+const { finalizeRecommendation, recommendModel } = require('../services/modelRouter');
+const { extractKnowledge } = require('../services/knowledgeExtraction');
+const {
+  CHAT_PROVIDERS: PROVIDERS,
+  generateChatResponse,
+} = require('../services/chatProviders');
 
 const router = express.Router();
 router.use(requireAuth);
+const knowledgePersistenceQueue = new Map();
 
 const MAX_CHAT_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
@@ -165,6 +173,8 @@ function publicMessage(message) {
       id, name, mimeType, kind, size, transcript,
     })),
     status: value.status,
+    completedAt: value.completedAt || null,
+    recommendation: value.recommendation || null,
     responses: value.responses || [],
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
@@ -260,9 +270,49 @@ async function updateConversationPreview(conversationId, response) {
 
 async function runProviderForMessage(message, conversation, history, provider) {
   const prompt = conversationPrompt(message, history, provider.name);
-  const result = await generateChatResponse(provider, prompt, provider.supportsImages
-    ? providerImages(message, history) : (message.attachments || []).some((attachment) => attachment.kind === 'image')
-      ? providerImages(message, history) : []);
+  const providerNamePattern = new RegExp(`^${provider.name}$`, 'i');
+  const images = (message.attachments || []).some((attachment) => attachment.kind === 'image')
+    ? providerImages(message, history)
+    : [];
+  const canStartRequest = Boolean(process.env[provider.key])
+    && (!images.length || provider.supportsImages);
+  const providerStartedAt = canStartRequest ? new Date() : null;
+  if (providerStartedAt) {
+    const startedUpdate = await ChatMessage.updateOne(
+      { _id: message._id, userId: message.userId, 'responses.provider': providerNamePattern },
+      {
+        $set: {
+          status: 'running',
+          'responses.$.status': 'running',
+          'responses.$.startedAt': providerStartedAt,
+          'responses.$.completedAt': null,
+          'responses.$.latencyMs': null,
+        },
+      },
+    );
+    if (!startedUpdate.matchedCount) {
+      await ChatMessage.updateOne(
+        { _id: message._id, userId: message.userId },
+        {
+          $push: {
+            responses: {
+              provider: provider.name,
+              model: provider.model,
+              status: 'running',
+              startedAt: providerStartedAt,
+            },
+          },
+        },
+      );
+    }
+  }
+  const result = await generateChatResponse(provider, prompt, images, { maxTokens: 700 });
+  const providerCompletedAt = result.completedAt || new Date();
+  const responseText = typeof result.response === 'string' ? result.response : '';
+  const responseStatus = result.status === 'completed' && responseText.trim() ? 'completed' : 'failed';
+  const responseError = responseStatus === 'failed'
+    ? result.error || 'The provider did not return a valid, non-empty text response.'
+    : '';
   let call = null;
   let trackingError = '';
   try {
@@ -272,42 +322,143 @@ async function runProviderForMessage(message, conversation, history, provider) {
     console.error(`Chat call tracking failed for ${provider.name}:`, trackingError);
   }
 
-  await ChatMessage.updateOne(
-    { _id: message._id, userId: message.userId, 'responses.provider': provider.name },
+  const responseRecord = {
+    provider: provider.name,
+    model: result.model || provider.model,
+    route: result.route || '',
+    status: responseStatus,
+    response: responseText,
+    error: responseError,
+    requestId: result.requestId || '',
+    callId: call?._id || null,
+    trackingError,
+    startedAt: result.startedAt || providerStartedAt,
+    responseReceivedAt: result.responseReceivedAt || null,
+    processingStartedAt: result.processingStartedAt || null,
+    firstTokenAt: result.firstTokenAt || null,
+    streaming: result.streaming === true,
+    errorAt: result.errorAt || null,
+    completedAt: providerCompletedAt,
+    latencyMs: result.latencyMs ?? (providerStartedAt
+      ? Math.max(0, providerCompletedAt.getTime() - providerStartedAt.getTime())
+      : null),
+    processingDurationMs: result.processingDurationMs ?? null,
+    inputTokens: result.inputTokens ?? null,
+    outputTokens: result.outputTokens ?? null,
+    costUsd: result.costUsd ?? null,
+  };
+  const responseUpdate = await ChatMessage.updateOne(
+    { _id: message._id, userId: message.userId, 'responses.provider': providerNamePattern },
+    { $set: Object.fromEntries(Object.entries(responseRecord).map(([key, value]) => [`responses.$.${key}`, value])) },
+  );
+  if (!responseUpdate.matchedCount) {
+    await ChatMessage.updateOne(
+      { _id: message._id, userId: message.userId },
+      { $push: { responses: responseRecord } },
+    );
+  }
+  await persistKnowledgeGraph(message._id);
+  await updateConversationPreview(conversation._id, result);
+  return result;
+}
+
+async function persistProviderFailure(messageId, provider, error) {
+  const message = cleanText(error || 'Provider processing failed', 280);
+  const providerNamePattern = new RegExp(`^${provider.name}$`, 'i');
+  const errorAt = new Date();
+  const responseUpdate = await ChatMessage.updateOne(
+    { _id: messageId, 'responses.provider': providerNamePattern },
     {
       $set: {
-        'responses.$.model': result.model || provider.model,
-        'responses.$.route': result.route || '',
-        'responses.$.status': result.status,
-        'responses.$.response': result.response || '',
-        'responses.$.error': result.error || '',
-        'responses.$.requestId': result.requestId || '',
-        'responses.$.callId': call?._id || null,
-        'responses.$.trackingError': trackingError,
-        'responses.$.startedAt': result.startedAt || null,
-        'responses.$.completedAt': result.completedAt || null,
-        'responses.$.latencyMs': result.latencyMs ?? null,
-        'responses.$.inputTokens': result.inputTokens ?? null,
-        'responses.$.outputTokens': result.outputTokens ?? null,
-        'responses.$.costUsd': result.costUsd ?? null,
+        'responses.$.provider': provider.name,
+        'responses.$.model': provider.model,
+        'responses.$.status': 'failed',
+        'responses.$.response': '',
+        'responses.$.error': message,
+        'responses.$.completedAt': errorAt,
+        'responses.$.errorAt': errorAt,
       },
     },
   );
-  await updateConversationPreview(conversation._id, result);
-  return result;
+  if (!responseUpdate.matchedCount) {
+    await ChatMessage.updateOne(
+      { _id: messageId },
+      {
+        $push: {
+          responses: {
+            provider: provider.name,
+            model: provider.model,
+            status: 'failed',
+            response: '',
+            error: message,
+            completedAt: errorAt,
+            errorAt,
+          },
+        },
+      },
+    );
+  }
+  await persistKnowledgeGraph(messageId);
 }
 
 async function finishMessage(messageId) {
   const message = await ChatMessage.findById(messageId).lean();
   if (!message) return;
-  const statuses = (message.responses || []).map((response) => response.status);
-  const succeeded = statuses.filter((status) => status === 'completed').length;
-  const failed = statuses.filter((status) => status === 'failed').length;
-  const status = succeeded === statuses.length && statuses.length
+  const responsesByProvider = new Map((message.responses || []).map((response) => [
+    String(response.provider || '').toLowerCase(),
+    response,
+  ]));
+  const providerResponses = PROVIDERS.map((provider) => responsesByProvider.get(provider.name.toLowerCase()));
+  const succeeded = providerResponses.filter((response) => (
+    response?.status === 'completed'
+    && typeof response.response === 'string'
+    && Boolean(response.response.trim())
+  )).length;
+  const failed = providerResponses.filter((response) => (
+    !response
+    || response.status === 'failed'
+    || (response.status === 'completed' && !(typeof response.response === 'string' && response.response.trim()))
+  )).length;
+  const status = succeeded === PROVIDERS.length
     ? 'completed'
-    : failed === statuses.length && statuses.length
+    : failed === PROVIDERS.length
       ? 'failed' : 'partially_completed';
-  await ChatMessage.updateOne({ _id: messageId }, { $set: { status } });
+  const recommendation = finalizeRecommendation(message.recommendation, message.responses || []);
+  await ChatMessage.updateOne(
+    { _id: messageId },
+    { $set: { status, completedAt: new Date(), ...(recommendation ? { recommendation } : {}) } },
+  );
+  await persistKnowledgeGraph(messageId);
+}
+
+async function persistKnowledgeGraph(messageId) {
+  const key = String(messageId);
+  const previous = knowledgePersistenceQueue.get(key) || Promise.resolve();
+  const persistence = previous.catch(() => {}).then(async () => {
+    const message = await ChatMessage.findById(messageId).lean();
+    if (!message) return;
+    const graph = extractKnowledge({
+      prompt: message.text,
+      conversationId: message.conversationId,
+      messageId: message._id,
+      sessionId: message.sessionId,
+      createdAt: message.createdAt,
+      responses: message.responses,
+    });
+    await KnowledgeGraph.findOneAndUpdate(
+      { userId: message.userId, messageId: message._id },
+      { $set: { ...graph, userId: message.userId } },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+    );
+  });
+  knowledgePersistenceQueue.set(key, persistence);
+  try {
+    await persistence;
+  } catch (error) {
+    console.error('Unable to extract or persist chat knowledge:', cleanText(error?.message || 'unknown error', 240));
+  } finally {
+    if (knowledgePersistenceQueue.get(key) === persistence) knowledgePersistenceQueue.delete(key);
+  }
 }
 
 async function processMessage(messageId) {
@@ -333,10 +484,7 @@ async function processMessage(messageId) {
       } catch (error) {
         const safeError = cleanText(error?.message || 'Provider processing failed', 280);
         console.error(`Chat response failed for ${provider.name}:`, safeError);
-        await ChatMessage.updateOne(
-          { _id: message._id, 'responses.provider': provider.name },
-          { $set: { 'responses.$.status': 'failed', 'responses.$.error': safeError } },
-        );
+        await persistProviderFailure(message._id, provider, safeError);
       }
     }));
     await finishMessage(message._id);
@@ -348,8 +496,10 @@ async function processMessage(messageId) {
       {
         $set: {
           status: 'failed',
+          completedAt: new Date(),
           'responses.$[response].status': 'failed',
           'responses.$[response].error': `Chat processing failed: ${safeError}`,
+          'responses.$[response].completedAt': new Date(),
         },
       },
       { arrayFilters: [{ 'response.status': { $in: ['pending', 'running'] } }] },
@@ -372,10 +522,10 @@ async function processSingleRetry(messageId, provider) {
     await finishMessage(message._id);
   } catch (error) {
     const safeError = cleanText(error?.message || 'Provider retry failed', 280);
-    await ChatMessage.updateOne(
-      { _id: messageId, 'responses.provider': provider.name },
-      { $set: { 'responses.$.status': 'failed', 'responses.$.error': safeError } },
-    ).catch((persistError) => console.error('Could not persist chat retry failure:', persistError.message));
+    await persistProviderFailure(messageId, provider, safeError)
+      .catch((persistError) => console.error('Could not persist chat retry failure:', persistError.message));
+    await finishMessage(messageId)
+      .catch((finishError) => console.error('Could not finalize chat after retry failure:', finishError.message));
   }
 }
 
@@ -480,6 +630,7 @@ router.delete('/conversations/:conversationId', async (req, res) => {
     const query = { _id: req.params.conversationId, userId: ownerId(req) };
     const conversation = await ChatConversation.findOne(query).select('_id').lean();
     if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+    await KnowledgeGraph.deleteMany({ conversationId: conversation._id, userId: ownerId(req) });
     await ChatMessage.deleteMany({ conversationId: conversation._id, userId: ownerId(req) });
     await ChatConversation.deleteOne(query);
     res.json({ success: true });
@@ -505,6 +656,11 @@ router.post('/conversations/:conversationId/messages', async (req, res) => {
     const conversation = await ChatConversation.findOne({ _id: req.params.conversationId, userId: user });
     if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
     const hasPreviousMessages = await ChatMessage.exists({ conversationId: conversation._id, userId: user });
+    const recommendation = await recommendModel({
+      prompt: text,
+      userId: user,
+      hasImages: attachments.some((attachment) => attachment.kind === 'image'),
+    });
     const message = await ChatMessage.create({
       conversationId: conversation._id,
       userId: user,
@@ -512,6 +668,8 @@ router.post('/conversations/:conversationId/messages', async (req, res) => {
       text,
       attachments,
       status: 'pending',
+      completedAt: null,
+      recommendation,
       responses: PROVIDERS.map((provider) => ({
         provider: provider.name,
         model: provider.model,
@@ -537,26 +695,53 @@ router.post('/conversations/:conversationId/messages/:messageId/retry/:providerN
     return res.status(400).json({ error: 'Invalid conversation or message ID' });
   }
   const provider = PROVIDERS.find((item) => item.name.toLowerCase() === req.params.providerName.toLowerCase());
-  if (!provider) return res.status(400).json({ error: 'Provider must be GPT, Claude, Gemini, or Llama' });
+  if (!provider) return res.status(400).json({ error: 'Provider must be Gemini, Groq, Qwen, or OpenRouter' });
   try {
     const message = await ChatMessage.findOne({
       _id: req.params.messageId,
       conversationId: req.params.conversationId,
       userId: ownerId(req),
-      'responses.provider': provider.name,
     });
     if (!message) return res.status(404).json({ error: 'Message not found' });
-    const result = message.responses.find((item) => item.provider === provider.name);
-    if (!result || result.status !== 'failed') {
+    let result = message.responses.find((item) => String(item.provider || '').toLowerCase() === provider.name.toLowerCase());
+    const terminalMessage = ['completed', 'partially_completed', 'failed'].includes(message.status);
+    const retryable = !result
+      || result.status === 'failed'
+      || (result.status === 'completed' && !(typeof result.response === 'string' && result.response.trim()))
+      || (terminalMessage && ['pending', 'running'].includes(result.status));
+    if (!retryable) {
       return res.status(409).json({ error: 'Only a failed provider response can be retried' });
     }
+    if (!result) {
+      result = message.responses.create({
+        provider: provider.name,
+        model: provider.model,
+        status: 'pending',
+      });
+      message.responses.push(result);
+    }
+    result.provider = provider.name;
+    result.model = provider.model;
     result.status = 'pending';
     result.error = '';
     result.response = '';
     result.requestId = '';
     result.callId = undefined;
     result.trackingError = '';
+    result.startedAt = null;
+    result.responseReceivedAt = null;
+    result.processingStartedAt = null;
+    result.firstTokenAt = null;
+    result.streaming = false;
+    result.errorAt = null;
+    result.completedAt = null;
+    result.latencyMs = null;
+    result.processingDurationMs = null;
+    result.inputTokens = null;
+    result.outputTokens = null;
+    result.costUsd = null;
     message.status = 'running';
+    message.completedAt = null;
     await message.save();
     setImmediate(() => processSingleRetry(String(message._id), provider));
     res.status(202).json({ data: publicMessage(message) });

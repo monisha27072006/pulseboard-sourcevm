@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity, AlertTriangle, AppWindow, ArrowRight, ArrowUpRight, Bell, Bot, BrainCircuit, CheckCircle2,
+  Activity, AppWindow, ArrowRight, ArrowUpRight, Bell, Bot, BrainCircuit, CheckCircle2,
   ChevronDown, CircleDollarSign, CircleCheck, Clock3, Coins, Database, FileText, Filter, Gauge, Globe,
-  Info, ListFilter, MessageSquareText, Search, ShieldCheck, Sparkles, Target,
-  RotateCw, Timer, TrendingUp, TriangleAlert, UserRound, Wallet, Wrench, Zap, X
+  Info, MessageSquareText, Search, Sparkles, Target,
+  Timer, TrendingUp, TriangleAlert, UserRound, Wallet, Wrench, Zap, X
 } from 'lucide-react';
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart,
   Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
 import api from '../api/client';
@@ -117,8 +117,8 @@ const explanations = {
     calculation: 'Calls for a model ÷ Calls across all models × 100',
     data: ['Model name', 'Request logs', 'Timestamp', 'Request ID'],
     why: 'Understanding model mix helps with workload routing, capacity planning, and provider comparisons.',
-    example: '3,200 GPT-4o calls out of 8,432 total calls.',
-    result: 'GPT-4o · 42%',
+    example: '3,200 Gemini calls out of 8,432 total calls.',
+    result: 'Gemini · 42%',
     resultNote: 'Largest share of calls in this sample.',
     pipeline: ['Collect model calls', 'Group by model', 'Calculate call share', 'Render distribution'],
   },
@@ -128,7 +128,7 @@ const explanations = {
     calculation: 'Sum of input and output token costs for each model.',
     data: ['Model name', 'Token usage', 'Model pricing', 'Request timestamp'],
     why: 'This breakdown helps identify the models contributing most to spend.',
-    example: 'GPT-4o token usage × configured GPT-4o pricing.',
+    example: 'Gemini token usage × configured Gemini pricing.',
     result: '$24.10',
     resultNote: 'Highest model cost shown in this sample.',
     pipeline: ['Collect token usage', 'Apply model pricing', 'Group cost by model', 'Render comparison'],
@@ -303,17 +303,19 @@ const explanationVisuals = {
   },
   callsByModel: {
     flow: [
-      { icon: Bot, label: 'GPT-4o', value: '42%', tone: 'violet' },
-      { icon: Bot, label: 'Claude', value: '28%', tone: 'blue' },
-      { icon: Bot, label: 'Others', value: '30%', tone: 'green' },
+      { icon: Bot, label: 'Gemini', value: '42%', tone: 'violet' },
+      { icon: Bot, label: 'Groq', value: '28%', tone: 'blue' },
+      { icon: Bot, label: 'Qwen · Groq', value: '18%', tone: 'green' },
+      { icon: Bot, label: 'OpenRouter', value: '12%', tone: 'amber' },
     ],
     formula: 'Calls per model',
   },
   costByModel: {
     flow: [
-      { icon: Bot, label: 'GPT-4o', tone: 'violet' },
-      { icon: Bot, label: 'Claude', tone: 'blue' },
-      { icon: Coins, label: 'Spend', tone: 'amber' },
+      { icon: Bot, label: 'Gemini', tone: 'violet' },
+      { icon: Bot, label: 'Groq', tone: 'blue' },
+      { icon: Bot, label: 'Qwen · Groq', tone: 'green' },
+      { icon: Bot, label: 'OpenRouter', tone: 'amber' },
     ],
     formula: 'Cost per model',
   },
@@ -397,40 +399,35 @@ const trendData = [
 ];
 
 const modelBreakdown = [
-  { model: 'GPT-4o', calls: 3200, share: 42, cost: 18600 },
-  { model: 'Claude 3.5', calls: 2140, share: 28, cost: 13200 },
-  { model: 'Llama 3.1', calls: 1640, share: 18, cost: 7600 },
-  { model: 'Gemini', calls: 980, share: 12, cost: 4100 },
+  { model: 'Gemini', calls: 3200, share: 42, cost: 18600 },
+  { model: 'Groq · GPT-OSS', calls: 2140, share: 28, cost: 13200 },
+  { model: 'Qwen · Groq', calls: 1640, share: 18, cost: 7600 },
+  { model: 'OpenRouter · Free', calls: 980, share: 12, cost: 4100 },
 ];
 
 const costByModel = [
-  { name: 'GPT-4o', value: 24.1 },
-  { name: 'Claude', value: 18.7 },
-  { name: 'Llama', value: 10.9 },
-  { name: 'Gemini', value: 7.4 },
+  { name: 'Gemini', value: 24.1 },
+  { name: 'Groq · GPT-OSS', value: 18.7 },
+  { name: 'Qwen · Groq', value: 10.9 },
+  { name: 'OpenRouter · Free', value: 7.4 },
 ];
 
 const latencyBands = [
-  { model: 'GPT-4o', latency: 1.6 },
-  { model: 'Claude', latency: 1.8 },
-  { model: 'Llama', latency: 2.2 },
-  { model: 'Gemini', latency: 2.8 },
+  { model: 'Gemini', latency: 1.6 },
+  { model: 'Groq · GPT-OSS', latency: 1.8 },
+  { model: 'Qwen · Groq', latency: 2.2 },
+  { model: 'OpenRouter · Free', latency: 2.8 },
 ];
 
 const callRows = [
-  { timestamp: '2026-10-06 09:14:21', requestId: 'req_4980', sessionId: 'sess_872', userId: 'u_432', model: 'GPT-4o', provider: 'OpenAI', status: 'Success', latency: '1.1s', inputTokens: 1240, outputTokens: 340, totalTokens: 1580, cost: '$0.036', environment: 'Production' },
-  { timestamp: '2026-10-06 09:17:55', requestId: 'req_4981', sessionId: 'sess_873', userId: 'u_218', model: 'Claude 3.5', provider: 'Anthropic', status: 'Rate Limited', latency: '2.6s', inputTokens: 910, outputTokens: 280, totalTokens: 1190, cost: '$0.071', environment: 'Production' },
-  { timestamp: '2026-10-06 09:21:10', requestId: 'req_4982', sessionId: 'sess_875', userId: 'u_991', model: 'GPT-4o-mini', provider: 'OpenAI', status: 'Failed', latency: '3.4s', inputTokens: 1650, outputTokens: 0, totalTokens: 1650, cost: '$0.015', environment: 'Development' },
-  { timestamp: '2026-10-06 09:24:40', requestId: 'req_4983', sessionId: 'sess_876', userId: 'u_541', model: 'Llama 3.1', provider: 'Groq', status: 'Success', latency: '1.9s', inputTokens: 1450, outputTokens: 540, totalTokens: 1990, cost: '$0.019', environment: 'Testing' },
-  { timestamp: '2026-10-06 09:27:12', requestId: 'req_4984', sessionId: 'sess_878', userId: 'u_833', model: 'Gemini 1.5', provider: 'Google', status: 'Timeout', latency: '6.8s', inputTokens: 1980, outputTokens: 0, totalTokens: 1980, cost: '$0.087', environment: 'Production' },
+  { timestamp: '2026-10-06 09:14:21', requestId: 'req_4980', sessionId: 'sess_872', userId: 'u_432', model: 'gemini-3.5-flash-lite', provider: 'Gemini', status: 'Success', latency: '1.1s', inputTokens: 1240, outputTokens: 340, totalTokens: 1580, cost: '$0.036', environment: 'Production' },
+  { timestamp: '2026-10-06 09:17:55', requestId: 'req_4981', sessionId: 'sess_873', userId: 'u_218', model: 'openai/gpt-oss-20b', provider: 'Groq', status: 'Rate Limited', latency: '2.6s', inputTokens: 910, outputTokens: 280, totalTokens: 1190, cost: '$0.071', environment: 'Production' },
+  { timestamp: '2026-10-06 09:21:10', requestId: 'req_4982', sessionId: 'sess_875', userId: 'u_991', model: 'qwen/qwen3.8-27b', provider: 'Groq', status: 'Failed', latency: '3.4s', inputTokens: 1650, outputTokens: 0, totalTokens: 1650, cost: '$0.015', environment: 'Development' },
+  { timestamp: '2026-10-06 09:24:40', requestId: 'req_4983', sessionId: 'sess_876', userId: 'u_541', model: 'baidu/ernie-5.5-flash-preview:free', provider: 'OpenRouter', status: 'Success', latency: '1.9s', inputTokens: 1450, outputTokens: 540, totalTokens: 1990, cost: '$0.019', environment: 'Testing' },
+  { timestamp: '2026-10-06 09:27:12', requestId: 'req_4984', sessionId: 'sess_878', userId: 'u_833', model: 'gemini-3.5-flash-lite', provider: 'Gemini', status: 'Timeout', latency: '6.8s', inputTokens: 1980, outputTokens: 0, totalTokens: 1980, cost: '$0.087', environment: 'Production' },
 ];
 
-const tools = [
-  { name: 'Web Search', type: 'External', sessionId: 'sess_872', relatedCall: 'req_4980', status: 'Success', duration: '415ms', cost: '$0.008', timestamp: '09:14:21' },
-  { name: 'Database Query', type: 'Internal', sessionId: 'sess_875', relatedCall: 'req_4982', status: 'Failed', duration: '1.2s', cost: '$0.003', timestamp: '09:21:10' },
-  { name: 'REST API', type: 'External', sessionId: 'sess_878', relatedCall: 'req_4984', status: 'Timeout', duration: '3.8s', cost: '$0.017', timestamp: '09:27:12' },
-  { name: 'File Search', type: 'Internal', sessionId: 'sess_876', relatedCall: 'req_4983', status: 'Success', duration: '281ms', cost: '$0.001', timestamp: '09:24:40' },
-];
+
 
 const alerts = [
   { name: 'High error rate', severity: 'Critical', trigger: 'Error > 8%', value: '9.4%', threshold: '8.0%', detected: '2m ago', status: 'Active' },
@@ -439,9 +436,9 @@ const alerts = [
 ];
 
 const errors = [
-  { time: '09:21:10', id: 'err_1142', type: 'Rate Limit', model: 'GPT-4o-mini', session: 'sess_875', request: 'req_4982', message: 'Too many requests in a short period', status: 'Active', frequency: '18 times' },
-  { time: '09:27:12', id: 'err_1148', type: 'Timeout', model: 'Gemini 1.5', session: 'sess_878', request: 'req_4984', message: 'Model response not returned in time budget', status: 'Mitigated', frequency: '9 times' },
-  { time: '09:34:52', id: 'err_1150', type: 'Tool Error', model: 'Claude 3.5', session: 'sess_880', request: 'req_4987', message: 'Database connector rejected the schema payload', status: 'Active', frequency: '4 times' },
+  { time: '09:21:10', id: 'err_1142', type: 'Rate Limit', model: 'openai/gpt-oss-20b', session: 'sess_875', request: 'req_4982', message: 'Too many requests in a short period', status: 'Active', frequency: '18 times' },
+  { time: '09:27:12', id: 'err_1148', type: 'Timeout', model: 'gemini-3.5-flash-lite', session: 'sess_878', request: 'req_4984', message: 'Model response not returned in time budget', status: 'Mitigated', frequency: '9 times' },
+  { time: '09:34:52', id: 'err_1150', type: 'Tool Error', model: 'qwen/qwen3.8-27b', session: 'sess_880', request: 'req_4987', message: 'Database connector rejected the schema payload', status: 'Active', frequency: '4 times' },
 ];
 
 const analysisRows = [
@@ -451,16 +448,16 @@ const analysisRows = [
 ];
 
 const modelComparison = [
-  { model: 'GPT-4o', quality: '96', latency: '1.3s', tokens: '4.1K', cost: '$0.08', errorRate: '1.2%', recommendation: 'Best overall' },
-  { model: 'Claude 3.5', quality: '92', latency: '1.7s', tokens: '3.6K', cost: '$0.09', errorRate: '1.8%', recommendation: 'Strong reasoning' },
-  { model: 'Llama 3.1', quality: '88', latency: '2.1s', tokens: '4.8K', cost: '$0.05', errorRate: '2.4%', recommendation: 'Cost efficient' },
-  { model: 'Gemini', quality: '90', latency: '1.9s', tokens: '3.2K', cost: '$0.04', errorRate: '2.1%', recommendation: 'Balanced performance' },
+  { model: 'gemini-3.5-flash-lite', quality: '96', latency: '1.3s', tokens: '4.1K', cost: '$0.08', errorRate: '1.2%', recommendation: 'Gemini' },
+  { model: 'openai/gpt-oss-20b', quality: '92', latency: '1.7s', tokens: '3.6K', cost: '$0.09', errorRate: '1.8%', recommendation: 'Groq' },
+  { model: 'qwen/qwen3.8-27b', quality: '88', latency: '2.1s', tokens: '4.8K', cost: '$0.05', errorRate: '2.4%', recommendation: 'Qwen · Groq' },
+  { model: 'baidu/ernie-5.5-flash-preview:free', quality: '90', latency: '1.9s', tokens: '3.2K', cost: '$0.04', errorRate: '2.1%', recommendation: 'OpenRouter · Free' },
 ];
 
 const promptVersions = [
-  { version: 'Prompt A', model: 'GPT-4o', score: '94', latency: '1.1s', tokens: '2.4K', cost: '$0.055' },
-  { version: 'Prompt B', model: 'GPT-4o', score: '97', latency: '1.2s', tokens: '2.1K', cost: '$0.050' },
-  { version: 'Prompt C', model: 'Claude', score: '96', latency: '1.6s', tokens: '2.7K', cost: '$0.063' },
+  { version: 'Prompt A', model: 'gemini-3.5-flash-lite', score: '94', latency: '1.1s', tokens: '2.4K', cost: '$0.055' },
+  { version: 'Prompt B', model: 'openai/gpt-oss-20b', score: '97', latency: '1.2s', tokens: '2.1K', cost: '$0.050' },
+  { version: 'Prompt C', model: 'qwen/qwen3.8-27b', score: '96', latency: '1.6s', tokens: '2.7K', cost: '$0.063' },
 ];
 
 const statusTone = (value) => {
@@ -697,7 +694,7 @@ export function DashboardPage() {
             <div className="insight-item success"><CheckCircle2 size={16} /> Success rate increased 1.6% week-over-week.</div>
             <div className="insight-item warning"><TriangleAlert size={16} /> Error rate is abnormal for Gemini traffic.</div>
             <div className="insight-item info"><Clock3 size={16} /> Peak usage occurs at 10:30 AM UTC.</div>
-            <div className="insight-item accent"><Wallet size={16} /> GPT-4o remains the most expensive model by 34%.</div>
+            <div className="insight-item accent"><Wallet size={16} /> Gemini currently has the highest tracked spend.</div>
           </div>
         </div>
       </div>
@@ -818,221 +815,6 @@ export function CallTracePage() {
   );
 }
 
-export function SessionsPage() {
-  const [sessions, setSessions] = useState([]);
-  const [selectedSessionId, setSelectedSessionId] = useState('');
-  const [selectedSession, setSelectedSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [now, setNow] = useState(Date.now());
-
-  async function loadSessions(silent = false) {
-    if (!silent) setLoading(true);
-    try {
-      const { data } = await api.get('/sessions');
-      setSessions(data.data || []);
-      setError('');
-      if (selectedSessionId && !data.data?.some((session) => session.sessionId === selectedSessionId)) {
-        setSelectedSessionId('');
-        setSelectedSession(null);
-      }
-    } catch (requestError) {
-      setError(requestError.response?.data?.error || 'Could not load session records. Check your connection and try again.');
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadSessions();
-    const refreshId = window.setInterval(() => loadSessions(true), 10000);
-    const clockId = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      window.clearInterval(refreshId);
-      window.clearInterval(clockId);
-    };
-  }, []);
-
-  async function openSession(sessionId) {
-    if (selectedSessionId === sessionId) {
-      setSelectedSessionId('');
-      setSelectedSession(null);
-      return;
-    }
-    setSelectedSessionId(sessionId);
-    setSelectedSession(null);
-    setDetailLoading(true);
-    setError('');
-    try {
-      const { data } = await api.get(`/sessions/${encodeURIComponent(sessionId)}`);
-      setSelectedSession(data.data);
-    } catch (requestError) {
-      setError(requestError.response?.data?.error || 'Could not load this session replay.');
-    } finally {
-      setDetailLoading(false);
-    }
-  }
-
-  function formatTime(value) {
-    if (!value || !Number.isFinite(new Date(value).getTime())) return 'Unavailable';
-    return new Date(value).toLocaleString();
-  }
-
-  function formatDuration(durationMs) {
-    if (!Number.isFinite(durationMs) || durationMs < 0) return 'Unavailable';
-    if (durationMs < 1000) return `${durationMs} ms`;
-    const seconds = Math.floor(durationMs / 1000);
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainingSeconds = seconds % 60;
-    return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '', `${remainingSeconds}s`].filter(Boolean).join(' ');
-  }
-
-  function formatTokens(usage) {
-    if (!usage || usage.total == null) return 'Unavailable';
-    return `${usage.total.toLocaleString()}${usage.complete ? '' : ` (${usage.reportedCalls} of ${usage.callCount || '?'} calls reported)`}`;
-  }
-
-  function currentDuration(session) {
-    if (session.status !== 'running' || !session.startedAt) return session.durationMs;
-    return Math.max(0, now - new Date(session.startedAt).getTime());
-  }
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Session Tracking & Replay" subtitle="Review real LLM requests and tool executions grouped by their stored session IDs." />
-
-      {error && <div className="evaluation-error-banner" role="alert"><TriangleAlert size={16} />{error}<button type="button" onClick={() => loadSessions()}><RotateCw size={14} /> Retry</button></div>}
-      {loading ? (
-        <div className="card section-card">Loading session records…</div>
-      ) : sessions.length === 0 ? (
-        <div className="card section-card">
-          <h2 className="font-display text-sm font-semibold text-text">No sessions yet</h2>
-          <p className="text-sm text-muted">Sessions appear here after authenticated LLM calls are recorded with their backend-generated session IDs.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          {sessions.map((session) => {
-            const tokenUsage = session.tokenUsage?.total;
-            const durationMs = currentDuration(session);
-            return (
-              <button
-                type="button"
-                key={session.sessionId}
-                onClick={() => openSession(session.sessionId)}
-                aria-expanded={selectedSessionId === session.sessionId}
-                className="card section-card text-left"
-              >
-                <div className="session-header">
-                  <div>
-                    <p className="section-tag">Session</p>
-                    <h3 className="break-all">{session.sessionId}</h3>
-                  </div>
-                  <Badge tone={statusTone(session.status)}>{session.status}</Badge>
-                </div>
-                <div className="session-meta">
-                  <span>User: {session.user?.name || session.user?.email || 'Unavailable'}</span>
-                  <span>Created: {formatTime(session.createdAt)}</span>
-                  <span>Started: {formatTime(session.startedAt)}</span>
-                  <span>Duration: {formatDuration(durationMs)}</span>
-                </div>
-                <div className="session-stats">
-                  <div><strong>{session.llmCallCount}</strong><span>LLM calls</span></div>
-                  <div><strong>{session.toolCallCount}</strong><span>Tool calls</span></div>
-                  <div><strong>{formatTokens({ ...tokenUsage, callCount: session.llmCallCount })}</strong><span>Reported tokens</span></div>
-                </div>
-                <span className="text-xs text-muted">{selectedSessionId === session.sessionId ? 'Close replay' : 'Open session replay'}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {selectedSessionId && (
-        <section className="card section-card" aria-live="polite">
-          {detailLoading ? <p className="text-sm text-muted">Loading session replay…</p> : selectedSession ? (
-            <>
-              <div className="session-header">
-                <div><p className="section-tag">Session replay</p><h2 className="break-all">{selectedSession.sessionId}</h2></div>
-                <Badge tone={statusTone(selectedSession.status)}>{selectedSession.status}</Badge>
-              </div>
-              <div className="session-meta">
-                <span>User: {selectedSession.user?.name || selectedSession.user?.email || 'Unavailable'}</span>
-                <span>Started: {formatTime(selectedSession.startedAt)}</span>
-                <span>Ended: {formatTime(selectedSession.endedAt)}</span>
-                <span>Duration: {formatDuration(currentDuration(selectedSession))}</span>
-              </div>
-              <div className="space-y-3">
-                {selectedSession.events.map((event) => (
-                  <article key={event.id} className="timeline-box">
-                    <div className="session-header">
-                      <div>
-                        <p className="section-tag">{event.type.replaceAll('_', ' ')}</p>
-                        <h3>{event.label}</h3>
-                      </div>
-                      <Badge tone={statusTone(event.status)}>{event.status}</Badge>
-                    </div>
-                    <div className="session-meta">
-                      <span>Time: {formatTime(event.at)}</span>
-                      {event.requestId && <span>Request: {event.requestId}</span>}
-                      {event.latencyMs != null && <span>Latency: {event.latencyMs} ms</span>}
-                      {event.durationMs != null && <span>Duration: {event.durationMs} ms</span>}
-                      {event.inputTokens != null && <span>Input tokens: {event.inputTokens}</span>}
-                      {event.outputTokens != null && <span>Output tokens: {event.outputTokens}</span>}
-                    </div>
-                    {event.detail && <p className="whitespace-pre-wrap break-words text-sm text-muted">{event.detail}</p>}
-                    {event.input && <pre className="whitespace-pre-wrap break-words text-xs text-muted">{typeof event.input === 'string' ? event.input : JSON.stringify(event.input, null, 2)}</pre>}
-                    {event.errorMessage && <p className="text-sm text-crit">Error: {event.errorMessage}</p>}
-                  </article>
-                ))}
-              </div>
-            </>
-          ) : <p className="text-sm text-muted">No replay data is available for this session.</p>}
-        </section>
-      )}
-    </div>
-  );
-}
-
-export function ToolsPage() {
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Tool Call Tracking" subtitle="Understand which tools were used, how long they ran, and which failures need attention." explanationId="toolsPage" />
-      <div className="table-card card">
-        <table>
-          <thead>
-            <tr>
-              <th>Tool</th>
-              <th>Type</th>
-              <th>Session</th>
-              <th>Related LLM call</th>
-              <th>Duration</th>
-              <th>Status</th>
-              <th>Cost</th>
-              <th>Timestamp</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tools.map((tool) => (
-              <tr key={`${tool.name}-${tool.timestamp}`}>
-                <td>{tool.name}</td>
-                <td>{tool.type}</td>
-                <td>{tool.sessionId}</td>
-                <td>{tool.relatedCall}</td>
-                <td>{tool.duration}</td>
-                <td><Badge tone={statusTone(tool.status)}>{tool.status}</Badge></td>
-                <td>{tool.cost}</td>
-                <td>{tool.timestamp}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 export function AnalyticsPage() {
   const spendSeries = [
     { month: 'Jan', spend: 8 }, { month: 'Feb', spend: 10 }, { month: 'Mar', spend: 12 }, { month: 'Apr', spend: 15 }, { month: 'May', spend: 20 }, { month: 'Jun', spend: 18 },
@@ -1086,7 +868,7 @@ export function AnalyticsPage() {
         <div className="insight-list compact">
           <div className="insight-item accent"><Zap size={16} /> Model routing changes could reduce cost by 18% without affecting SLA.</div>
           <div className="insight-item warning"><Gauge size={16} /> Latency spikes align with increased tool-call volume after 9:00 AM UTC.</div>
-          <div className="insight-item success"><TrendingUp size={16} /> GPT-4o is 35% more expensive but only 5% faster than Claude for medium tasks.</div>
+          <div className="insight-item success"><TrendingUp size={16} /> Compare Gemini, Groq GPT-OSS, Groq Qwen, and OpenRouter using recorded request data.</div>
         </div>
       </div>
     </div>

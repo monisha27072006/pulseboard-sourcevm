@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const callSchema = new mongoose.Schema({
   requestId: { type: String, unique: true, sparse: true, index: true },
-  provider: { type: String, required: true }, // 'openai' | 'anthropic' | 'gemini' | 'groq'
+  provider: { type: String, required: true },
   model: { type: String, required: true },
   prompt: { type: String, required: true },
   systemPrompt: { type: String },

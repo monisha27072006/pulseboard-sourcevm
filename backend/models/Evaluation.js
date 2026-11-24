@@ -13,7 +13,7 @@ const scoreSchema = new mongoose.Schema({
 }, { _id: false });
 
 const evaluatorSchema = new mongoose.Schema({
-  evaluator: { type: String, enum: ['GPT', 'Claude', 'Gemini', 'Llama'], required: true },
+  evaluator: { type: String, enum: ['Gemini', 'Groq', 'Qwen', 'OpenRouter', 'GPT', 'Claude', 'Llama'], required: true },
   status: { type: String, enum: ['completed', 'failed'], required: true },
   requestId: String,
   requestType: { type: String, enum: ['evaluation_generation', 'evaluation_judging', 'evaluation_summarization'] },
@@ -43,7 +43,7 @@ const evaluatorSchema = new mongoose.Schema({
 const candidateSchema = new mongoose.Schema({
   id: { type: String, required: true },
   generationRequestId: String,
-  evaluator: { type: String, enum: ['GPT', 'Claude', 'Gemini', 'Llama'], required: true },
+  evaluator: { type: String, enum: ['Gemini', 'Groq', 'Qwen', 'OpenRouter', 'GPT', 'Claude', 'Llama'], required: true },
   displayName: String,
   model: String,
   route: String,

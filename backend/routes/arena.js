@@ -1,56 +1,48 @@
 const express = require('express');
 const router = express.Router();
 const Call = require('../models/Call');
-const { callGemini, callGroq, callMistral, callCohere } = require('../services/providers');
+const { CHAT_PROVIDERS } = require('../services/chatProviders');
+const { callProvider } = require('../services/providers');
+const { requireAuth } = require('../middleware/auth');
 
-// Rough per-1M-token USD pricing for CostLens — extend this with real provider rates as needed.
-// All 4 current providers are on free tiers, so this is $0 across the board for now.
-const PRICING = {
-  gemini: { in: 0, out: 0 },
-  groq: { in: 0, out: 0 },
-  mistral: { in: 0, out: 0 },
-  cohere: { in: 0, out: 0 },
-};
+router.post('/compare', requireAuth, async (req, res) => {
+  const { prompt } = req.body || {};
+  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 20000) {
+    return res.status(400).json({ error: 'Provide a prompt between 1 and 20000 characters.' });
+  }
 
-function computeCost(provider, inputTokens = 0, outputTokens = 0) {
-  const rate = PRICING[provider] || { in: 0, out: 0 };
-  return (inputTokens / 1_000_000) * rate.in + (outputTokens / 1_000_000) * rate.out;
-}
+  const providerFns = CHAT_PROVIDERS.map(({ name }) => ({
+    fn: (value) => callProvider(name, value),
+    name,
+  }));
 
-router.post('/compare', async (req, res) => {
-  const { prompt } = req.body;
-  if (!prompt) return res.status(400).json({ error: 'prompt is required' });
-
-  const providerFns = [
-    { fn: callGemini, name: 'gemini', model: 'gemini-3.6-flash' },
-    { fn: callGroq, name: 'groq', model: 'openai/gpt-oss-120b' },
-    { fn: callMistral, name: 'mistral', model: 'mistral-small-latest' },
-    { fn: callCohere, name: 'cohere', model: 'command-a-03-2025' }
-  ];
-
-  const results = await Promise.allSettled(providerFns.map(p => p.fn(prompt)));
+  const results = await Promise.allSettled(providerFns.map(p => p.fn(prompt.trim())));
 
   const saved = await Promise.all(results.map(async (result, i) => {
-    const { name, model } = providerFns[i];
+    const { name } = providerFns[i];
+    const model = CHAT_PROVIDERS.find((provider) => provider.name === name)?.model || name;
     let callDoc;
     if (result.status === 'fulfilled') {
-      const { inputTokens = 0, outputTokens = 0, ...rest } = result.value;
+      const { inputTokens, outputTokens, costUsd, ...rest } = result.value;
       callDoc = new Call({
         ...rest,
         inputTokens,
         outputTokens,
-        totalTokens: inputTokens + outputTokens,
-        costUsd: computeCost(name, inputTokens, outputTokens),
-        prompt,
-        status: 'success'
+        totalTokens: Number.isInteger(inputTokens) && Number.isInteger(outputTokens)
+          ? inputTokens + outputTokens : undefined,
+        costUsd,
+        prompt: prompt.trim(),
+        status: 'success',
+        userId: String(req.user.id),
       });
     } else {
       callDoc = new Call({
         provider: name,
         model,
-        prompt,
+        prompt: prompt.trim(),
         status: 'error',
-        errorMessage: result.reason?.message || 'Unknown error'
+        errorMessage: result.reason?.message || 'Provider request failed.',
+        userId: String(req.user.id),
       });
     }
     await callDoc.save();
@@ -60,9 +52,15 @@ router.post('/compare', async (req, res) => {
   res.json(saved);
 });
 
-router.get('/history', async (req, res) => {
-  const calls = await Call.find().sort({ createdAt: -1 }).limit(50);
-  res.json(calls);
+router.get('/history', requireAuth, async (req, res) => {
+  try {
+    const query = req.user.role === 'admin' ? {} : { userId: String(req.user.id) };
+    const calls = await Call.find(query).sort({ createdAt: -1 }).limit(50).lean();
+    res.json(calls);
+  } catch (error) {
+    console.error('Unable to load model comparison history:', error.message);
+    res.status(500).json({ error: 'Unable to load model comparison history.' });
+  }
 });
 
 module.exports = router;

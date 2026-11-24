@@ -10,7 +10,6 @@ const rateLimit = require('express-rate-limit');
 
 const authRoutes = require('./routes/auth');
 const callRoutes = require('./routes/calls');
-const sessionRoutes = require('./routes/sessions');
 const errorRoutes = require('./routes/errors');
 const agentRoutes = require('./routes/agents');
 const alertRoutes = require('./routes/alerts');
@@ -20,13 +19,18 @@ const advancedRoutes = require('./routes/advanced');
 const securityRoutes = require('./routes/security');
 const evaluationRoutes = require('./routes/evaluations');
 const chatRoutes = require('./routes/chat');
+const knowledgeGraphRoutes = require('./routes/knowledgeGraph');
+const sessionRoutes = require('./routes/sessions');
 
 const app = express();
 
-const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'http://localhost:5174,http://127.0.0.1:5174')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const configuredOrigins = [
+  ...(process.env.FRONTEND_ORIGINS || '').split(','),
+  process.env.FRONTEND_URL || '',
+].map((origin) => origin.trim()).filter(Boolean);
+const allowedOrigins = [...new Set(configuredOrigins.length
+  ? configuredOrigins
+  : ['http://localhost:5174', 'http://127.0.0.1:5174'])];
 
 app.use(cors({
   origin(origin, callback) {
@@ -50,8 +54,8 @@ app.get('/api/health', (req, res) => {
   });
 });
 app.use('/api/arena', require('./routes/arena'));
-app.use('/api/auth', authRoutes);
 app.use('/api/sessions', sessionRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/calls', callRoutes);
 app.use('/api/errors', errorRoutes);
 app.use('/api/agents', agentRoutes);
@@ -62,6 +66,7 @@ app.use('/api/advanced', advancedRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/evaluations', evaluationRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/knowledge-graph', knowledgeGraphRoutes);
 
 // Centralized error handler -> also writes to ErrorVault via ExceptionEye
 const ErrorLog = require('./models/ErrorLog');
@@ -89,6 +94,19 @@ function validateConfiguration() {
   }
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`PORT must be a whole number between 1 and 65535; received "${process.env.PORT}".`);
+  }
+  if (process.env.NODE_ENV === 'production') {
+    const hasProductionOrigin = allowedOrigins.some((origin) => {
+      try {
+        const hostname = new URL(origin).hostname;
+        return hostname !== 'localhost' && hostname !== '127.0.0.1';
+      } catch {
+        return false;
+      }
+    });
+    if (!hasProductionOrigin) {
+      throw new Error('Set FRONTEND_URL or FRONTEND_ORIGINS to include the deployed frontend origin in production.');
+    }
   }
 }
 
@@ -125,8 +143,8 @@ async function startServer() {
   evaluationRoutes.resumePendingRuns();
   chatRoutes.resumePendingMessages();
 
-  server = app.listen(port, () => {
-    console.log(`PulseBoard API running at http://localhost:${port}`);
+  server = app.listen(port, '0.0.0.0', () => {
+    console.log(`PulseBoard API listening on port ${port}`);
   });
   server.on('error', (error) => {
     if (error.code === 'EADDRINUSE') {

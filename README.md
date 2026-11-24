@@ -57,6 +57,12 @@ npm run dev
 
 Vite runs at `http://localhost:5174` and proxies `/api` requests to the backend at `http://localhost:5000`. Open `http://localhost:5174` in the browser. The frontend and backend `.env` files are local-only; do not commit them.
 
+### Render backend and Vercel frontend
+
+The root `render.yaml` configures the Render web service with `backend` as its root directory, `npm ci --omit=dev` as its build command, `npm start` as its start command, and `/api/health` as its health check. Set `MONGO_URI`, a random `JWT_SECRET` of at least 32 characters, `FRONTEND_URL`, and `FRONTEND_ORIGINS` in Render. Set both frontend origin variables to the deployed frontend origin (without a path); comma-separate additional approved origins.
+
+In the frontend host's production build environment, set `VITE_API_BASE_URL` to `https://your-render-service.onrender.com/api`. This lets the deployed frontend call the backend directly; the local Vite proxy remains unchanged. Configure MongoDB Atlas Network Access to allow the Render service's outbound connections. Keep provider API keys and database credentials in the hosting providers' environment settings, never in frontend variables or source files.
+
 To load the optional demo data and account, run `npm run seed` from `backend`. It creates `admin@pulseboard.dev` / `admin123`; change that password immediately. You can also register a normal user from the login screen.
 
 If port 5000 is occupied, identify the process before taking action:

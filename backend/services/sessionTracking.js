@@ -50,25 +50,34 @@ async function recordCallInSession(call, prompt) {
   else callQuery.userId = { $exists: false };
   const calls = await Call.find(callQuery).lean();
   const timing = getSessionTiming(calls);
-  const session = await Session.findOneAndUpdate(
-    { sessionId: call.sessionId },
-    {
-      $setOnInsert: {
-        sessionId: call.sessionId,
-        userId: ownerId,
-        prompt,
-      },
-      $set: {
-        status: timing.status,
-        startedAt: timing.startedAt,
-        endedAt: timing.endedAt,
-        lastActivityAt: call.completedAt || call.createdAt,
-      },
-      $addToSet: { callIds: call._id },
+  const update = {
+    $setOnInsert: {
+      sessionId: call.sessionId,
+      userId: ownerId,
+      prompt,
     },
-    { upsert: true, new: true, runValidators: true },
-  );
-  return session;
+    $set: {
+      status: timing.status,
+      startedAt: timing.startedAt,
+      endedAt: timing.endedAt,
+      lastActivityAt: call.completedAt || call.createdAt,
+    },
+    $addToSet: { callIds: call._id },
+  };
+  try {
+    return await Session.findOneAndUpdate(
+      { sessionId: call.sessionId },
+      update,
+      { upsert: true, new: true, runValidators: true },
+    );
+  } catch (error) {
+    if (error?.code !== 11000) throw error;
+    return Session.findOneAndUpdate(
+      { sessionId: call.sessionId },
+      update,
+      { new: true, runValidators: true },
+    );
+  }
 }
 
 function tokenTotals(calls) {

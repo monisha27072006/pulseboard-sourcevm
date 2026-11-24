@@ -7,19 +7,20 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import MultiAIEvaluation from './pages/MultiAIEvaluation';
+import AIExecutionFlowPage from './pages/AIExecutionFlowPage';
+import AIKnowledgeGraphPage from './pages/AIKnowledgeGraphPage';
 import { CallTraceDetailPage, SessionTraceDetailPage } from './pages/TraceDetails';
-import { useAuth } from './context/AuthContext';
+import { SessionsPage, ToolsPage } from './pages/SessionsPage';
 import {
   DashboardPage,
   CallTracePage,
-  SessionsPage,
-  ToolsPage,
   AnalyticsPage,
   ErrorsPage,
   AlertsPage,
   ComparisonPage,
   SettingsPage,
 } from './pages/MonitorPages';
+import { useAuth } from './context/AuthContext';
 
 function RootGate() {
   const navigate = useNavigate();
@@ -57,10 +58,17 @@ export default function App() {
           <Route path="/sessions/:sessionId" element={<SessionTraceDetailPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/tools" element={<ToolsPage />} />
+          <Route path="/alerts" element={<AlertsPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/analysis" element={<Navigate to="/" replace />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/errors" element={<ErrorsPage />} />
           <Route path="/compare" element={<ComparisonPage />} />
+          <Route path="/ai-connection-network" element={<Navigate to="/ai-knowledge-graph" replace />} />
+          <Route path="/ai-knowledge-graph" element={<AIKnowledgeGraphPage />} />
+          <Route path="/ai-execution-flow" element={<AIExecutionFlowPage />} />
+          <Route path="/analysis" element={<Navigate to="/" replace />} />
           <Route path="/evaluation" element={<MultiAIEvaluation />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>
     </Routes>

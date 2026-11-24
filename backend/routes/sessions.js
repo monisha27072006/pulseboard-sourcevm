@@ -26,8 +26,10 @@ router.get('/', async (req, res) => {
     if (!sessions.length) return res.json({ data: [] });
 
     const callIds = sessions.flatMap((session) => session.callIds || []);
+    const callQuery = { _id: { $in: callIds } };
+    if (req.user.role !== 'admin') callQuery.userId = String(req.user.id);
     const [calls, users] = await Promise.all([
-      Call.find({ _id: { $in: callIds } }).sort({ createdAt: 1 }).lean(),
+      Call.find(callQuery).sort({ createdAt: 1 }).lean(),
       User.find({
         _id: { $in: sessions.map((session) => session.userId).filter(isValidOwnerId) },
       }).select('name email').lean(),

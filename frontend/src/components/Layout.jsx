@@ -1,9 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
-  Activity, AlertTriangle, BarChart3, Bell, BrainCircuit,
-  LayoutDashboard, LogOut, Search, Settings as SettingsIcon, Sparkles,
-  UserCircle2, Wrench
+  Activity, BarChart3, Bell, BrainCircuit, GitBranch, LayoutDashboard, LogOut, Menu, Network, Search, Sparkles, UserCircle2, Wrench,
 } from 'lucide-react';
 import PulseMark from './PulseMark';
 import api from '../api/client';
@@ -17,13 +15,29 @@ const NAV = [
   { to: '/tools', label: 'Tools', icon: Wrench },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/compare', label: 'Model Comparison', icon: Activity },
+  { to: '/ai-knowledge-graph', label: 'AI Knowledge Graph Explorer', icon: Network },
+  { to: '/ai-execution-flow', label: 'AI Execution Flow', icon: GitBranch },
 ];
 
 export default function Layout() {
   const [unread, setUnread] = useState(0);
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState(() => localStorage.getItem('pb_theme') || 'dark');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(() => window.matchMedia('(max-width: 840px)').matches);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 840px)');
+    const updateViewport = (event) => {
+      setIsCompactViewport(event.matches);
+      setMobileSidebarOpen(false);
+      if (event.matches) setSidebarCollapsed(false);
+    };
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -46,23 +60,41 @@ export default function Layout() {
   }, [user]);
 
   return (
-    <div className={`app-shell ${theme === 'dark' ? 'is-dark' : ''}`}>
+    <div className={`app-shell ${theme === 'dark' ? 'is-dark' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileSidebarOpen ? 'mobile-sidebar-open' : ''}`}>
       <aside className="sidebar">
         <div className="brand-row">
           <div className="brand-mark"><PulseMark size={28} /></div>
-          <div>
+          <div className="brand-copy">
             <div className="brand-name">LLM Monitor</div>
             <div className="brand-subtitle">Observability</div>
           </div>
+          <button
+            type="button"
+            className="icon-button sidebar-toggle"
+            aria-label={isCompactViewport
+              ? mobileSidebarOpen ? 'Close navigation' : 'Open navigation'
+              : sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+            aria-expanded={isCompactViewport ? mobileSidebarOpen : !sidebarCollapsed}
+            onClick={() => {
+              if (isCompactViewport) {
+                setMobileSidebarOpen((open) => !open);
+              } else {
+                setSidebarCollapsed((collapsed) => !collapsed);
+              }
+            }}
+          >
+            <Menu size={18} />
+          </button>
         </div>
-
         <nav className="sidebar-nav">
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={label}
               to={to}
               end={end}
+              title={label}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              onClick={() => setMobileSidebarOpen(false)}
             >
               <Icon size={16} />
               <span>{label}</span>
@@ -89,11 +121,18 @@ export default function Layout() {
       </aside>
 
       <div className="content-panel">
+        <button
+          type="button"
+          className="sidebar-drawer-backdrop"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-label="Close navigation"
+          tabIndex={mobileSidebarOpen ? 0 : -1}
+        />
         <header className="topbar">
           <div className="topbar-left">
             <div className="search-box top-search">
               <Search size={14} />
-              <span>Search calls, sessions, errors...</span>
+              <span>Search calls, errors...</span>
             </div>
           </div>
 
@@ -105,7 +144,11 @@ export default function Layout() {
 
             <button
               className="ghost-button small"
-              onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}
+              onClick={() => setTheme((current) => {
+                const next = current === 'light' ? 'dark' : 'light';
+                localStorage.setItem('pb_theme', next);
+                return next;
+              })}
             >
               {theme === 'light' ? 'Dark' : 'Light'} mode
             </button>
