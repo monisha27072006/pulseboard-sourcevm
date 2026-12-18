@@ -139,6 +139,8 @@ process.on('SIGTERM', () => shutdown(0));
 async function startServer() {
   validateConfiguration();
   await mongoose.connect(process.env.MONGO_URI);
+  const _u = process.env.MONGO_URI;
+console.log('MONGO_URI check -> type:', typeof _u, '| length:', _u ? _u.length : 0, '| starts with:', JSON.stringify(_u ? _u.slice(0, 14) : ''));
   console.log('MongoDB connected');
   evaluationRoutes.resumePendingRuns();
   chatRoutes.resumePendingMessages();
