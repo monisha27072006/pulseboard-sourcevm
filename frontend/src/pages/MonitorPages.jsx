@@ -3,7 +3,7 @@ import {
   Activity, AppWindow, ArrowRight, ArrowUpRight, Bell, Bot, BrainCircuit, CheckCircle2,
   ChevronDown, CircleDollarSign, CircleCheck, Clock3, Coins, Database, FileText, Filter, Gauge, Globe,
   Info, MessageSquareText, Search, Sparkles, Target,
-  Timer, TrendingUp, TriangleAlert, UserRound, Wallet, Wrench, Zap, X
+  Timer, TrendingUp, TriangleAlert, UserRound, Wallet, Zap, X
 } from 'lucide-react';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart,
@@ -160,36 +160,6 @@ const explanations = {
       { icon: Wallet, label: 'Cost' },
     ],
   },
-  sessionsPage: {
-    title: 'Sessions',
-    result: 'Full journey',
-    resultNote: 'User → Model → Tools → Reply',
-    includes: [
-      { icon: UserRound, label: 'User' },
-      { icon: Clock3, label: 'Timeline' },
-      { icon: Bot, label: 'LLM calls' },
-      { icon: Wrench, label: 'Tool calls' },
-      { icon: Database, label: 'Tokens' },
-      { icon: Wallet, label: 'Cost' },
-      { icon: CircleCheck, label: 'Status' },
-      { icon: Activity, label: 'Replay' },
-    ],
-  },
-  toolsPage: {
-    title: 'Tool Tracking',
-    result: 'Tool activity',
-    resultNote: 'Usage · Speed · Status',
-    includes: [
-      { icon: Wrench, label: 'Tool' },
-      { icon: UserRound, label: 'Session' },
-      { icon: Bot, label: 'LLM call' },
-      { icon: FileText, label: 'Input' },
-      { icon: MessageSquareText, label: 'Output' },
-      { icon: Timer, label: 'Duration' },
-      { icon: CircleCheck, label: 'Status' },
-      { icon: TriangleAlert, label: 'Errors' },
-    ],
-  },
   analyticsPage: {
     title: 'Cost & Latency',
     result: '$124.56',
@@ -335,24 +305,6 @@ const explanationVisuals = {
       { icon: Gauge, label: 'Trace', tone: 'green' },
     ],
     formula: 'One view · Every request',
-  },
-  sessionsPage: {
-    flow: [
-      { icon: UserRound, label: 'User', tone: 'blue' },
-      { icon: Bot, label: 'LLM', tone: 'purple' },
-      { icon: Wrench, label: 'Tools', tone: 'amber' },
-      { icon: MessageSquareText, label: 'Reply', tone: 'green' },
-    ],
-    formula: 'One session · Full journey',
-  },
-  toolsPage: {
-    flow: [
-      { icon: Bot, label: 'Agent', tone: 'purple' },
-      { icon: Wrench, label: 'Tool', tone: 'blue' },
-      { icon: Timer, label: 'Runtime', tone: 'amber' },
-      { icon: CircleCheck, label: 'Result', tone: 'green' },
-    ],
-    formula: 'Call · Measure · Inspect',
   },
   analyticsPage: {
     flow: [

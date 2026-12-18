@@ -9,8 +9,7 @@ import ResetPassword from './pages/ResetPassword';
 import MultiAIEvaluation from './pages/MultiAIEvaluation';
 import AIExecutionFlowPage from './pages/AIExecutionFlowPage';
 import AIKnowledgeGraphPage from './pages/AIKnowledgeGraphPage';
-import { CallTraceDetailPage, SessionTraceDetailPage } from './pages/TraceDetails';
-import { SessionsPage, ToolsPage } from './pages/SessionsPage';
+import { CallTraceDetailPage } from './pages/TraceDetails';
 import {
   DashboardPage,
   CallTracePage,
@@ -55,9 +54,6 @@ export default function App() {
           <Route path="/" element={<RootGate />} />
           <Route path="/calls/:callId" element={<CallTraceDetailPage />} />
           <Route path="/calls" element={<CallTracePage />} />
-          <Route path="/sessions/:sessionId" element={<SessionTraceDetailPage />} />
-          <Route path="/sessions" element={<SessionsPage />} />
-          <Route path="/tools" element={<ToolsPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

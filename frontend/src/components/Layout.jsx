@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
-  Activity, BarChart3, Bell, BrainCircuit, GitBranch, LayoutDashboard, LogOut, Menu, Network, Search, Sparkles, UserCircle2, Wrench,
+  Activity, BarChart3, Bell, BrainCircuit, GitBranch, LayoutDashboard, LogOut, Menu, Network, Search, UserCircle2,
 } from 'lucide-react';
 import PulseMark from './PulseMark';
 import api from '../api/client';
@@ -11,8 +11,6 @@ const NAV = [
   { to: '/evaluation', label: 'Multi-AI Chat', icon: BrainCircuit },
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/calls', label: 'LLM Calls', icon: Activity },
-  { to: '/sessions', label: 'Sessions', icon: Sparkles },
-  { to: '/tools', label: 'Tools', icon: Wrench },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/compare', label: 'Model Comparison', icon: Activity },
   { to: '/ai-knowledge-graph', label: 'AI Knowledge Graph Explorer', icon: Network },

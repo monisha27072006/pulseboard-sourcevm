@@ -654,41 +654,6 @@ button, input, select {
   font-size: 1.12rem;
 }
 
-.session-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 0.76rem;
-  color: var(--muted);
-  margin-bottom: 16px;
-}
-
-.session-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.session-stats > div {
-  background: #f8f9ff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  display: grid;
-  gap: 6px;
-}
-
-.session-stats strong {
-  font-size: 1rem;
-  letter-spacing: -0.04em;
-}
-
-.session-stats span {
-  color: var(--muted);
-  font-size: 0.7rem;
-}
-
 .timeline-box {
   display: flex;
   flex-wrap: wrap;
