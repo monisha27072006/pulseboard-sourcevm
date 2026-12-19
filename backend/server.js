@@ -149,6 +149,11 @@ const port = Number(process.env.PORT || 5000);
 let server;
 let shuttingDown = false;
 
+console.log('ORIGINS ->', JSON.stringify({
+  FRONTEND_URL: process.env.FRONTEND_URL,
+  FRONTEND_ORIGINS: process.env.FRONTEND_ORIGINS,
+  allowedOrigins,
+}));
 function validateConfiguration() {
   const mongoUri = getMongoUri();
 
