@@ -39,6 +39,23 @@ function RequireAuth() {
   const { user } = useAuth();
   return user ? <Outlet /> : <Navigate to="/login" replace />;
 }
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export const apiUrl = (path) => `${API_BASE}${path}`;
+
+export async function api(path, options = {}) {
+  const token = localStorage.getItem('token');
+  const res = await fetch(apiUrl(path), {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
 
 export default function App() {
   return (

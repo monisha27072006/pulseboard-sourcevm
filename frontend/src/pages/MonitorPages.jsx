@@ -375,7 +375,7 @@ const callRows = [
   { timestamp: '2026-10-06 09:14:21', requestId: 'req_4980', sessionId: 'sess_872', userId: 'u_432', model: 'gemini-3.5-flash-lite', provider: 'Gemini', status: 'Success', latency: '1.1s', inputTokens: 1240, outputTokens: 340, totalTokens: 1580, cost: '$0.036', environment: 'Production' },
   { timestamp: '2026-10-06 09:17:55', requestId: 'req_4981', sessionId: 'sess_873', userId: 'u_218', model: 'openai/gpt-oss-20b', provider: 'Groq', status: 'Rate Limited', latency: '2.6s', inputTokens: 910, outputTokens: 280, totalTokens: 1190, cost: '$0.071', environment: 'Production' },
   { timestamp: '2026-10-06 09:21:10', requestId: 'req_4982', sessionId: 'sess_875', userId: 'u_991', model: 'qwen/qwen3.8-27b', provider: 'Groq', status: 'Failed', latency: '3.4s', inputTokens: 1650, outputTokens: 0, totalTokens: 1650, cost: '$0.015', environment: 'Development' },
-  { timestamp: '2026-10-06 09:24:40', requestId: 'req_4983', sessionId: 'sess_876', userId: 'u_541', model: 'baidu/ernie-5.5-flash-preview:free', provider: 'OpenRouter', status: 'Success', latency: '1.9s', inputTokens: 1450, outputTokens: 540, totalTokens: 1990, cost: '$0.019', environment: 'Testing' },
+  { timestamp: '2026-10-06 09:24:40', requestId: 'req_4983', sessionId: 'sess_876', userId: 'u_541', model: 'google/gemma-4-26b-a4b-it:free', provider: 'OpenRouter', status: 'Success', latency: '1.9s', inputTokens: 1450, outputTokens: 540, totalTokens: 1990, cost: '$0.019', environment: 'Testing' },
   { timestamp: '2026-10-06 09:27:12', requestId: 'req_4984', sessionId: 'sess_878', userId: 'u_833', model: 'gemini-3.5-flash-lite', provider: 'Gemini', status: 'Timeout', latency: '6.8s', inputTokens: 1980, outputTokens: 0, totalTokens: 1980, cost: '$0.087', environment: 'Production' },
 ];
 
@@ -403,7 +403,7 @@ const modelComparison = [
   { model: 'gemini-3.5-flash-lite', quality: '96', latency: '1.3s', tokens: '4.1K', cost: '$0.08', errorRate: '1.2%', recommendation: 'Gemini' },
   { model: 'openai/gpt-oss-20b', quality: '92', latency: '1.7s', tokens: '3.6K', cost: '$0.09', errorRate: '1.8%', recommendation: 'Groq' },
   { model: 'qwen/qwen3.8-27b', quality: '88', latency: '2.1s', tokens: '4.8K', cost: '$0.05', errorRate: '2.4%', recommendation: 'Qwen · Groq' },
-  { model: 'baidu/ernie-5.5-flash-preview:free', quality: '90', latency: '1.9s', tokens: '3.2K', cost: '$0.04', errorRate: '2.1%', recommendation: 'OpenRouter · Free' },
+  { model: 'google/gemma-4-26b-a4b-it:free', quality: '90', latency: '1.9s', tokens: '3.2K', cost: '$0.04', errorRate: '2.1%', recommendation: 'OpenRouter · Free' },
 ];
 
 const promptVersions = [

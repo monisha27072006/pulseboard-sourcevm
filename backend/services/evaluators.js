@@ -103,8 +103,8 @@ const PROVIDERS = [
   {
     name: 'OpenRouter',
     key: 'OPENROUTER_API_KEY',
-    model: process.env.OPENROUTER_CHAT_MODEL || 'baidu/ernie-5.5-flash-preview:free',
-    openRouterModel: process.env.OPENROUTER_CHAT_MODEL || 'baidu/ernie-5.5-flash-preview:free',
+    model: process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free',
+    openRouterModel: process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free',
     displayName: 'OpenRouter free model',
     supportsImages: false,
   },

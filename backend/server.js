@@ -93,7 +93,10 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 app.use('/api', limiter);
-
+app.get('/', (req, res) => {
+  res.json({ name: 'PulseBoard API', status: 'running', health: '/api/health' });
+});
+app.head('/', (req, res) => res.sendStatus(200));
 // ---------------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------------
