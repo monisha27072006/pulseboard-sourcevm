@@ -3,6 +3,13 @@ const { randomUUID } = require('crypto');
 const { performance } = require('node:perf_hooks');
 const { cleanText } = require('./evaluators');
 
+const OPENROUTER_DEFAULT_MODEL = 'google/gemma-4-26b-a4b-it:free';
+const OPENROUTER_LEGACY_MODEL = 'baidu/ernie-5.5-flash-preview:free';
+const OPENROUTER_MODEL = process.env.OPENROUTER_CHAT_MODEL
+  && process.env.OPENROUTER_CHAT_MODEL !== OPENROUTER_LEGACY_MODEL
+  ? process.env.OPENROUTER_CHAT_MODEL
+  : OPENROUTER_DEFAULT_MODEL;
+
 const CHAT_PROVIDERS = [
   {
     name: 'Gemini',
@@ -28,7 +35,7 @@ const CHAT_PROVIDERS = [
   {
     name: 'OpenRouter',
     key: 'OPENROUTER_API_KEY',
-    model: process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free',
+    model: OPENROUTER_MODEL,
     displayName: 'OpenRouter (free model)',
     supportsImages: false,
   },

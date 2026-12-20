@@ -77,6 +77,12 @@ const DIRECT_TIMEOUT_MS = configuredTimeout('EVALUATION_DIRECT_TIMEOUT_MS', 2000
 const OPENROUTER_TIMEOUT_MS = configuredTimeout('EVALUATION_OPENROUTER_TIMEOUT_MS', 30000);
 const CHAT_DIRECT_TIMEOUT_MS = configuredTimeout('CHAT_DIRECT_TIMEOUT_MS', 15000);
 const CHAT_OPENROUTER_TIMEOUT_MS = configuredTimeout('CHAT_OPENROUTER_TIMEOUT_MS', 20000);
+const OPENROUTER_DEFAULT_MODEL = 'google/gemma-4-26b-a4b-it:free';
+const OPENROUTER_LEGACY_MODEL = 'baidu/ernie-5.5-flash-preview:free';
+const OPENROUTER_MODEL = process.env.OPENROUTER_CHAT_MODEL
+  && process.env.OPENROUTER_CHAT_MODEL !== OPENROUTER_LEGACY_MODEL
+  ? process.env.OPENROUTER_CHAT_MODEL
+  : OPENROUTER_DEFAULT_MODEL;
 
 const PROVIDERS = [
   {
@@ -103,8 +109,8 @@ const PROVIDERS = [
   {
     name: 'OpenRouter',
     key: 'OPENROUTER_API_KEY',
-    model: process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free',
-    openRouterModel: process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free',
+    model: OPENROUTER_MODEL,
+    openRouterModel: OPENROUTER_MODEL,
     displayName: 'OpenRouter free model',
     supportsImages: false,
   },

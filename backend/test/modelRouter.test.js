@@ -104,6 +104,8 @@ test('retains the failed recommendation when no model returned a response', () =
 
 test('uses a valid free OpenRouter model for the fourth provider', () => {
   const openRouter = CHAT_PROVIDERS.find(({ name }) => name === 'OpenRouter');
-  assert.equal(openRouter.model, process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free');
+  assert.equal(openRouter.model, process.env.OPENROUTER_CHAT_MODEL === 'baidu/ernie-5.5-flash-preview:free'
+    ? 'google/gemma-4-26b-a4b-it:free'
+    : process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free');
   assert.match(openRouter.model, /:free$/);
 });
