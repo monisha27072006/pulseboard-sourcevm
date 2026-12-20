@@ -5,6 +5,11 @@ const { cleanText } = require('./evaluators');
 
 const OPENROUTER_DEFAULT_MODEL = 'google/gemma-4-26b-a4b-it:free';
 const OPENROUTER_LEGACY_MODEL = 'baidu/ernie-5.5-flash-preview:free';
+const OPENROUTER_FALLBACK_MODELS = [
+  'google/gemma-4-31b-it:free',
+  'nvidia/nemotron-3.5-lightning:free',
+  'z-ai/glm-5.3:free',
+];
 const OPENROUTER_MODEL = process.env.OPENROUTER_CHAT_MODEL
   && process.env.OPENROUTER_CHAT_MODEL !== OPENROUTER_LEGACY_MODEL
   ? process.env.OPENROUTER_CHAT_MODEL
@@ -73,7 +78,9 @@ function errorMessage(error, provider) {
     || error?.response?.data?.message
     || error?.message
     || 'Provider request failed';
-  if (status === 429) return `${provider.displayName} rate limit or free-tier quota reached (HTTP 429). No fallback provider was used.`;
+  if (status === 429) {
+    return `${provider.displayName} rate limit or free-tier quota reached (HTTP 429): ${cleanText(String(detail), 180)}`;
+  }
   if (status === 402) return `${provider.displayName} reported insufficient free-tier credit or quota (HTTP 402). No paid fallback was used.`;
   if (status === 401 || status === 403) return `${provider.displayName} rejected its API key or access (HTTP ${status}).`;
   return `${provider.displayName} request failed${status ? ` (HTTP ${status})` : ''}: ${cleanText(String(detail), 220)}`;
@@ -90,6 +97,9 @@ function createHttpClient() {
 function chatCompletionPayload(provider, prompt, maxTokens) {
   return {
     model: provider.model,
+    ...(provider.name === 'OpenRouter' ? {
+      models: [...new Set([provider.model, ...OPENROUTER_FALLBACK_MODELS])],
+    } : {}),
     messages: [
       {
         role: 'system',
@@ -262,6 +272,8 @@ async function generateChatResponse(provider, prompt, images = [], options = {})
 
 module.exports = {
   CHAT_PROVIDERS,
+  OPENROUTER_FALLBACK_MODELS,
+  chatCompletionPayload,
   generateChatResponse,
   getChatProvider,
   getChatProviderAvailability,

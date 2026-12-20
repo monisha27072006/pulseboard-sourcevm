@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { CHAT_PROVIDERS } = require('../services/chatProviders');
+const {
+  CHAT_PROVIDERS, OPENROUTER_FALLBACK_MODELS, chatCompletionPayload,
+} = require('../services/chatProviders');
 const {
   classifyPrompt,
   finalizeRecommendation,
@@ -108,4 +110,9 @@ test('uses a valid free OpenRouter model for the fourth provider', () => {
     ? 'google/gemma-4-26b-a4b-it:free'
     : process.env.OPENROUTER_CHAT_MODEL || 'google/gemma-4-26b-a4b-it:free');
   assert.match(openRouter.model, /:free$/);
+  assert.ok(OPENROUTER_FALLBACK_MODELS.length > 0);
+  assert.ok(OPENROUTER_FALLBACK_MODELS.every((model) => model.endsWith(':free')));
+  const payload = chatCompletionPayload(openRouter, 'Hello', 100);
+  assert.deepEqual(payload.models, [openRouter.model, ...OPENROUTER_FALLBACK_MODELS]);
+  assert.equal(chatCompletionPayload(CHAT_PROVIDERS[0], 'Hello', 100).models, undefined);
 });
